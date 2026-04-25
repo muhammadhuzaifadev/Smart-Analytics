@@ -1,0 +1,16 @@
+.page-wrapper { display: flex; min-height: 100vh; }
+.page-main { margin-left: var(--sidebar-width); flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.page-content { flex: 1; padding: 28px 28px; overflow-y: auto; }
+
+/* ===== MOBILE RESPONSIVE ===== */
+.sidebar-overlay {
+  display: none;
+  position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+  z-index: 299; backdrop-filter: blur(2px);
+}
+
+@media (max-width: 768px) {
+  .sidebar-overlay { display: block; }
+  .page-main { margin-left: 0 !important; }
+  .page-content { padding: 20px 16px; }
+}

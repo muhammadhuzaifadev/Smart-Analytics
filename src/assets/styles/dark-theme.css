@@ -1,0 +1,128 @@
+/* ===== DARK THEME ===== */
+[data-theme="dark"] {
+  --bg-main: #0f172a;
+  --bg-white: #1e293b;
+  --bg-sidebar: #1e293b;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --border: #334155;
+  --border-light: #1e293b;
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.3);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+
+  --primary-light: rgba(37,99,235,0.15);
+  --success-light: rgba(22,163,74,0.15);
+  --warning-light: rgba(217,119,6,0.15);
+  --danger-light: rgba(220,38,38,0.15);
+}
+
+[data-theme="dark"] .input-field {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .input-field::placeholder {
+  color: #64748b;
+}
+
+[data-theme="dark"] .auth-google-btn {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .auth-google-btn:hover {
+  border-color: var(--primary);
+}
+
+[data-theme="dark"] .orders-table th,
+[data-theme="dark"] .orders-table td {
+  border-color: #334155;
+}
+
+[data-theme="dark"] .chat-input-form {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .chat-input {
+  background: transparent;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .chat-messages {
+  background: #0f172a;
+}
+
+[data-theme="dark"] .bubble-them {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .quick-fix-card {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .quick-fix-title,
+[data-theme="dark"] .quick-fix-text {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .saved-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .add-payment-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .payment-tab {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .support-ticket {
+  border-color: #334155;
+}
+
+[data-theme="dark"] .support-ticket.active.is-active {
+  background: rgba(37,99,235,0.15);
+}
+
+[data-theme="dark"] .select-field {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .dash-period {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .period-tab {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .report-upload-btn {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .register-card {
+  background: #1e293b;
+  border-color: #334155;
+}

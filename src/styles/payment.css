@@ -1,0 +1,149 @@
+.payment-page { min-height: 100vh; background: #f3f4f6; }
+.payment-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 32px; background: #fff; border-bottom: 1px solid var(--border);
+}
+.payment-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-family: var(--font-main); font-size: 15px; }
+.payment-logo-icon { color: var(--primary); font-size: 18px; }
+.payment-topbar-avatar {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--primary);
+  color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700;
+}
+.payment-body { display: flex; gap: 32px; padding: 40px 48px; align-items: flex-start; max-width: 1200px; }
+.payment-left { flex: 1; }
+.payment-title { font-family: var(--font-main); font-size: 30px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px; }
+.payment-subtitle { font-size: 14px; color: var(--text-secondary); margin-bottom: 28px; line-height: 1.6; max-width: 480px; }
+.payment-section-title { font-family: var(--font-main); font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+
+.saved-cards { display: flex; flex-direction: column; gap: 12px; }
+.saved-card {
+  border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: #fff;
+  padding: 16px 18px; position: relative; transition: border-color 0.15s;
+}
+.saved-card.is-default { border-color: var(--primary); }
+.default-badge {
+  position: absolute; top: -1px; right: 16px;
+  background: var(--primary); color: #fff; font-size: 11px; font-weight: 700;
+  padding: 3px 10px; border-radius: 0 0 8px 8px; letter-spacing: 0.04em;
+}
+.saved-card-inner { display: flex; align-items: center; gap: 14px; }
+.saved-card-logo {
+  width: 48px; height: 32px; background: var(--bg-main); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.card-logo { font-size: 11px; font-weight: 800; }
+.card-logo.visa { color: #1a1f71; }
+.card-logo.mc { color: #eb001b; }
+.card-logo.jc { color: #e5520a; }
+.saved-card-info { flex: 1; }
+.saved-card-label { font-size: 14.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+.saved-card-meta { font-size: 12.5px; color: var(--text-secondary); }
+.saved-card-actions { display: flex; align-items: center; gap: 10px; }
+.card-action-btn { font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: none; }
+.text-btn { color: var(--text-secondary); }
+.text-btn:hover { color: var(--primary); }
+.icon-btn {
+  width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); background: var(--bg-main); transition: all 0.15s;
+}
+.icon-btn:hover { background: var(--border); }
+.icon-btn.danger:hover { background: var(--danger-light); color: var(--danger); }
+.card-valid-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; }
+
+.payment-right { width: 420px; flex-shrink: 0; }
+.add-payment-card { background: #fff; border-radius: var(--radius-xl); border: 1px solid var(--border); box-shadow: var(--shadow-md); padding: 28px; }
+.add-payment-title { font-family: var(--font-main); font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+.payment-tabs { display: flex; border: 1.5px solid var(--border); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 20px; }
+.payment-tab { flex: 1; padding: 9px; font-size: 14px; font-weight: 500; color: var(--text-secondary); background: #fff; border: none; cursor: pointer; transition: all 0.15s; }
+.payment-tab.active { background: var(--primary); color: #fff; font-weight: 600; }
+.add-payment-form { display: flex; flex-direction: column; gap: 14px; }
+.add-payment-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.payment-secure-note {
+  display: flex; gap: 10px; background: var(--primary-light); border-radius: var(--radius-md);
+  padding: 12px 14px; font-size: 12.5px; color: var(--text-secondary); align-items: flex-start;
+}
+.payment-cancel { width: 100%; padding: 10px; font-size: 14px; font-weight: 500; color: var(--text-secondary); background: none; border: none; cursor: pointer; margin-top: -4px; }
+.payment-cancel:hover { color: var(--text-primary); }
+.payment-card-icons { display: flex; justify-content: center; gap: 8px; font-size: 20px; padding-top: 4px; }
+.payment-card-icon { opacity: 0.4; }
+
+/* ===== PAYMENT INTERACTIVE ADDITIONS ===== */
+.payment-toast {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+  background: #dcfce7; border: 1.5px solid #86efac; color: #16a34a;
+  padding: 10px 20px; border-radius: var(--radius-md); font-size: 13.5px;
+  font-weight: 500; z-index: 999; box-shadow: var(--shadow-md);
+  animation: payToastIn 0.3s ease;
+}
+@keyframes payToastIn { from { opacity:0; transform: translateX(-50%) translateY(-8px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }
+
+.payment-empty { text-align: center; color: var(--text-muted); padding: 24px; font-size: 14px; }
+
+/* Card visual */
+.card-visual {
+  border-radius: 14px; padding: 20px; margin-bottom: 20px;
+  color: #fff; min-height: 150px; display: flex; flex-direction: column;
+  justify-content: space-between; transition: all 0.4s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+}
+.card-visual-top { display: flex; align-items: center; justify-content: space-between; }
+.card-chip { width: 34px; height: 26px; background: linear-gradient(135deg,#f6d860,#e8b400); border-radius: 5px; display: flex; flex-direction: column; justify-content: space-evenly; padding: 4px 6px; }
+.chip-line { height: 2px; background: rgba(0,0,0,0.3); border-radius: 2px; }
+.card-visual-num { font-family: 'Courier New', monospace; font-size: 17px; letter-spacing: 2px; color: rgba(255,255,255,0.9); margin: 12px 0 6px; }
+.card-visual-bottom { display: flex; gap: 24px; }
+.card-visual-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.6); margin-bottom: 2px; }
+.card-visual-value { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.95); letter-spacing: 0.5px; }
+
+/* Field icons */
+.field-icon-left { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.field-icon-right { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+.field-icon-right.ok { color: #16a34a; }
+.has-left-icon { padding-left: 38px !important; }
+
+/* Input states */
+.input-ok { border-color: #16a34a !important; }
+.input-err { border-color: #ef4444 !important; }
+.input-error-msg { font-size: 12px; color: #ef4444; margin-top: 3px; display: block; }
+
+/* CVV toggle */
+.cvv-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 14px; line-height: 1; }
+
+/* Wallet options */
+.wallet-options { display: flex; gap: 10px; margin-bottom: 16px; }
+.wallet-option { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border: 1.5px solid var(--border); border-radius: var(--radius-md); cursor: pointer; font-size: 13.5px; font-weight: 500; transition: all 0.15s; }
+.wallet-option:has(input:checked) { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+.wallet-option input { accent-color: var(--primary); }
+.wallet-note { font-size: 12.5px; color: var(--text-muted); margin-top: -8px; padding: 8px 12px; background: var(--bg-main); border-radius: var(--radius-sm); }
+
+/* Confirm modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(2px); }
+.confirm-modal { background: #fff; border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); width: 100%; max-width: 400px; padding: 32px 28px; margin: 16px; text-align: center; animation: slideUp 0.25s ease; }
+@keyframes slideUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+.confirm-icon { margin-bottom: 12px; }
+.confirm-title { font-family: var(--font-main); font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; }
+.confirm-msg { font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 24px; }
+.confirm-actions { display: flex; gap: 10px; justify-content: center; }
+.modal-cancel { padding: 9px 20px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-size: 14px; font-weight: 500; color: var(--text-secondary); background: #fff; cursor: pointer; transition: all 0.15s; }
+.modal-cancel:hover { border-color: var(--primary); color: var(--primary); }
+.confirm-delete-btn { padding: 9px 20px; background: #ef4444; color: #fff; border: none; border-radius: var(--radius-md); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.confirm-delete-btn:hover { background: #dc2626; }
+
+/* Card action with icon */
+.card-action-btn.text-btn { display: flex; align-items: center; gap: 4px; }
+
+/* Dark theme */
+[data-theme="dark"] .confirm-modal { background: #1e293b; border: 1px solid #334155; }
+[data-theme="dark"] .modal-cancel { background: #1e293b; border-color: #334155; }
+[data-theme="dark"] .wallet-option { border-color: #334155; }
+
+/* ===== PAYMENT MOBILE ===== */
+@media (max-width: 900px) {
+  .payment-body { flex-direction: column; }
+  .payment-left, .payment-right { width: 100%; max-width: 100%; }
+}
+@media (max-width: 480px) {
+  .payment-topbar { padding: 12px 16px; }
+  .add-payment-row { grid-template-columns: 1fr; }
+  .wallet-options { flex-direction: column; }
+  .confirm-actions { flex-direction: column; }
+}
