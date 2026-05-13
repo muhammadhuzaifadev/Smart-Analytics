@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BarChart2, Shield, Mail, TrendingUp } from 'lucide-react';
+import { BarChart2, Shield, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -8,13 +8,23 @@ import '../../styles/auth.css';
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, loginWithGoogle, isAuthenticated, user, loading } = useAuth();
   const [form, setForm] = useState({ email: '', password: '', remember: false });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [googleMsg, setGoogleMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [shake, setShake] = useState(false);
+
+  // Already logged in — redirect karo
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      if (user?.provider === 'email' && user?.emailVerified === false) {
+        navigate('/verify-email', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
+    }
+  }, [isAuthenticated, loading, user, navigate]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -39,26 +49,56 @@ export default function Login() {
     setServerError('');
     const ve = validate();
     if (Object.keys(ve).length > 0) { setErrors(ve); triggerShake(); return; }
-    setLoading(true);
+    setSubmitting(true);
     try {
-      await new Promise(r => setTimeout(r, 700));
-      login({ email: form.email, password: form.password });
-      navigate('/dashboard');
+      const firebaseUser = await login({ email: form.email, password: form.password });
+      if (!firebaseUser.emailVerified) {
+        navigate('/verify-email');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err) {
-      setServerError(err.message || 'Login failed. Please try again.');
+      console.log('Login error:', err.code, err.message);
+      if (
+        err.code === 'auth/user-not-found' ||
+        err.code === 'auth/wrong-password' ||
+        err.code === 'auth/invalid-credential' ||
+        err.code === 'auth/invalid-email'
+      ) {
+        setServerError('Invalid email or password. Please try again.');
+      } else if (err.code === 'auth/too-many-requests') {
+        setServerError('Too many failed attempts. Please wait a few minutes and try again.');
+      } else if (err.code === 'auth/user-disabled') {
+        setServerError('This account has been disabled. Please contact support.');
+      } else {
+        setServerError('Login failed. Please check your credentials and try again.');
+      }
       triggerShake();
-    } finally { setLoading(false); }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleGoogle = () => {
-    setGoogleMsg('Google Sign-in will be available once backend is connected.');
-    setTimeout(() => setGoogleMsg(''), 3500);
+  const handleGoogle = async () => {
+    setSubmitting(true);
+    try {
+      await loginWithGoogle();
+      navigate('/dashboard');
+    } catch (err) {
+      setServerError(err.message || 'Google Sign-in failed. Please try again.');
+      triggerShake();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="auth-split">
-      {/* ── LEFT PANEL (desktop only) ── */}
-      <div className="auth-left">
+      <div className="auth-left" style={{
+        backgroundImage: `url('/dashboard-bg.png')`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}>
         <div className="auth-left-logo">
           <div className="auth-logo-icon"><span>◆</span></div>
           <span className="auth-logo-text">Smart Analytics</span>
@@ -67,7 +107,7 @@ export default function Login() {
           <h1 className="auth-left-headline">Turn your data into actionable insights.</h1>
           <div className="auth-features">
             <div className="auth-feature">
-              <div className="auth-feature-icon" style={{ background: 'rgba(99,179,237,0.18)' }}>
+              <div className="auth-feature-icon" style={{ background: 'rgba(99,179,237,0.2)' }}>
                 <BarChart2 size={18} color="#63b3ed" />
               </div>
               <div>
@@ -76,7 +116,7 @@ export default function Login() {
               </div>
             </div>
             <div className="auth-feature">
-              <div className="auth-feature-icon" style={{ background: 'rgba(72,187,120,0.18)' }}>
+              <div className="auth-feature-icon" style={{ background: 'rgba(72,187,120,0.2)' }}>
                 <Shield size={18} color="#48bb78" />
               </div>
               <div>
@@ -85,12 +125,12 @@ export default function Login() {
               </div>
             </div>
             <div className="auth-feature">
-              <div className="auth-feature-icon" style={{ background: 'rgba(246,173,85,0.18)' }}>
-                <TrendingUp size={18} color="#f6ad55" />
+              <div className="auth-feature-icon" style={{ background: 'rgba(246,173,85,0.2)' }}>
+                <Mail size={18} color="#f6ad55" />
               </div>
               <div>
-                <div className="auth-feature-title">Smart Predictions</div>
-                <div className="auth-feature-desc">AI-powered forecasts help you stay ahead of market trends.</div>
+                <div className="auth-feature-title">Smart Reports</div>
+                <div className="auth-feature-desc">Get automated insights and reports delivered straight to your inbox.</div>
               </div>
             </div>
           </div>
@@ -98,20 +138,8 @@ export default function Login() {
         <div className="auth-left-footer">© 2024 Smart Analytics Inc. · Privacy · Terms</div>
       </div>
 
-      {/* ── RIGHT PANEL ── */}
       <div className="auth-right">
         <form className={`auth-form ${shake ? 'shake' : ''}`} onSubmit={handleSubmit} noValidate>
-
-          {/* Mobile banner (hidden on desktop) */}
-          <div className="auth-mobile-banner">
-            <div className="auth-mobile-banner-logo">
-              <div className="auth-logo-icon"><span>◆</span></div>
-              <span className="auth-logo-text">Smart Analytics</span>
-            </div>
-            <div className="auth-mobile-banner-title">Turn your data into actionable insights.</div>
-            <div className="auth-mobile-banner-sub">Real-time monitoring · AI predictions · Secure</div>
-          </div>
-
           <h2 className="auth-title">Welcome back</h2>
           <p className="auth-subtitle">Please enter your details to sign in.</p>
 
@@ -134,11 +162,11 @@ export default function Login() {
             <Link to="/forgot-password" className="auth-link">Forgot password?</Link>
           </div>
 
-          <Button type="submit" fullWidth size="lg" loading={loading}>Log In</Button>
+          <Button type="submit" fullWidth size="lg" loading={submitting}>Log In</Button>
 
           <div className="auth-divider"><span>Or continue with</span></div>
 
-          <button type="button" className="auth-google-btn" onClick={handleGoogle}>
+          <button type="button" className="auth-google-btn" onClick={handleGoogle} disabled={submitting}>
             <svg width="18" height="18" viewBox="0 0 24 24">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
               <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -147,8 +175,6 @@ export default function Login() {
             </svg>
             Sign in with Google
           </button>
-
-          {googleMsg && <div className="auth-toast">🔔 {googleMsg}</div>}
 
           <p className="auth-switch">Don't have an account? <Link to="/register" className="auth-link">Create Account</Link></p>
         </form>

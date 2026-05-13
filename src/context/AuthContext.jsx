@@ -1,82 +1,67 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import {
+  onAuthStateChanged,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+  sendEmailVerification,
+} from 'firebase/auth';
+import { auth, signInWithGoogle, firebaseSignOut } from '../firebase';
 
 const AuthContext = createContext(null);
 
-const DUMMY_USERS_KEY = 'sa_users';
-const SESSION_KEY = 'sa_session';
-
-function getStoredUsers() {
-  try { return JSON.parse(localStorage.getItem(DUMMY_USERS_KEY)) || []; }
-  catch { return []; }
-}
-
-function getStoredSession() {
-  try { return JSON.parse(localStorage.getItem(SESSION_KEY)) || null; }
-  catch { return null; }
-}
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser]                     = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading]               = useState(true); // true jab tak Firebase check na kare
 
   useEffect(() => {
-    const session = getStoredSession();
-    if (session) { setUser(session); setIsAuthenticated(true); }
-    setLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        const isGoogle = firebaseUser.providerData[0]?.providerId === 'google.com';
+        setUser({
+          uid:           firebaseUser.uid,
+          name:          firebaseUser.displayName || 'User',
+          email:         firebaseUser.email,
+          photo:         firebaseUser.photoURL || '',
+          emailVerified: isGoogle ? true : firebaseUser.emailVerified,
+          provider:      isGoogle ? 'google' : 'email',
+        });
+        setIsAuthenticated(true);
+      } else {
+        setUser(null);
+        setIsAuthenticated(false);
+      }
+      setLoading(false); // Firebase check complete
+    });
+    return () => unsubscribe();
   }, []);
 
-  const login = ({ email, password }) => {
-    const users = getStoredUsers();
-    const found = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
-    if (!found) throw new Error('Invalid email or password.');
-    const sessionUser = { name: found.name, email: found.email, businessName: found.businessName };
-    setUser(sessionUser);
-    setIsAuthenticated(true);
-    localStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser));
-    return sessionUser;
+  const loginWithGoogle = async () => {
+    const result = await signInWithGoogle();
+    return result.user;
   };
 
-  const register = (data) => {
-    const users = getStoredUsers();
-    const exists = users.find(u => u.email.toLowerCase() === data.workEmail.toLowerCase());
-    if (exists) throw new Error('An account with this email already exists.');
-    const newUser = {
-      name: data.fullName, email: data.workEmail, password: data.password,
-      businessName: data.businessName, businessCategory: data.businessCategory,
-    };
-    users.push(newUser);
-    localStorage.setItem(DUMMY_USERS_KEY, JSON.stringify(users));
-    const sessionUser = { name: newUser.name, email: newUser.email, businessName: newUser.businessName };
-    setUser(sessionUser);
-    setIsAuthenticated(true);
-    localStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser));
-    return sessionUser;
+  const register = async (data) => {
+    const result = await createUserWithEmailAndPassword(auth, data.workEmail, data.password);
+    await updateProfile(result.user, { displayName: data.fullName });
+    await sendEmailVerification(result.user);
+    return result.user;
   };
 
-  // ── NEW: update user profile everywhere ──
-  const updateUser = (updates) => {
-    const updated = { ...user, ...updates };
-    setUser(updated);
-    localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
-
-    // Also update in stored users list so next login reflects the change
-    const users = getStoredUsers();
-    const idx = users.findIndex(u => u.email.toLowerCase() === user.email.toLowerCase());
-    if (idx !== -1) {
-      users[idx] = { ...users[idx], ...updates };
-      localStorage.setItem(DUMMY_USERS_KEY, JSON.stringify(users));
-    }
+  const login = async ({ email, password }) => {
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    return result.user;
   };
 
-  const logout = () => {
-    setIsAuthenticated(false);
+  const logout = async () => {
+    await firebaseSignOut();
     setUser(null);
-    localStorage.removeItem(SESSION_KEY);
+    setIsAuthenticated(false);
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, loading, login, logout, register, updateUser }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, loading, login, loginWithGoogle, logout, register }}>
       {children}
     </AuthContext.Provider>
   );

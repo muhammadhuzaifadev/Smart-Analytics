@@ -1,329 +1,452 @@
-import { useState, useEffect, useRef } from 'react';
-import { TrendingUp, TrendingDown, Download, MoreHorizontal, Calendar, RefreshCw, Filter } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  TrendingUp, TrendingDown, Download, MoreHorizontal,
+  Info, X, RefreshCw, Check, Filter,
+} from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell,
 } from 'recharts';
 import PageWrapper from '../../components/layout/PageWrapper';
-import Card from '../../components/common/Card';
-import Button from '../../components/common/Button';
-import { useAuth } from '../../context/AuthContext';
+import Card        from '../../components/common/Card';
+import Button      from '../../components/common/Button';
 import '../../styles/dashboard.css';
 
-// ─── ELECTRONICS SUB-CATEGORIES ─────────────────────────────────────
-const SUBCATEGORIES = [
-  { key: 'all',         label: 'All Categories',      color: '#2563eb' },
-  { key: 'mobile',      label: 'Mobile Phones',        color: '#2563eb' },
-  { key: 'laptops',     label: 'Laptops & Computers',  color: '#7c3aed' },
-  { key: 'tv',          label: 'TVs & Displays',       color: '#0891b2' },
-  { key: 'audio',       label: 'Audio & Headphones',   color: '#10b981' },
-  { key: 'cameras',     label: 'Cameras',              color: '#f59e0b' },
-  { key: 'gaming',      label: 'Gaming',               color: '#ef4444' },
-  { key: 'accessories', label: 'Accessories',          color: '#8b5cf6' },
-];
-
-// ─── DATA PER PERIOD ────────────────────────────────────────────────
-const DATA_BY_PERIOD = {
-  'Last 7 Days': {
-    sales: [
-      { label: 'Mon', sales: 8200 }, { label: 'Tue', sales: 11400 },
-      { label: 'Wed', sales: 9800 }, { label: 'Thu', sales: 14200 },
-      { label: 'Fri', sales: 17600 }, { label: 'Sat', sales: 6400 },
-      { label: 'Sun', sales: 12100 },
-    ],
-    kpis: { totalSales: 79700, profit: 31200, growth: 54, topCategory: 'Mobile Phones', salesChange: '+8%', profitChange: '+3%', growthChange: '+0.8%', topItems: 38, salesSub: '+6.2k this week', profitSub: '+1.1k this week' },
-    revenue: [{ name: 'Mobile Phones', value: 38 }, { name: 'Laptops', value: 28 }, { name: 'Other', value: 34 }],
-    revenueTotal: '$31.2k',
-    categories: {
-      all:         [{ name: 'Mobile Phones', amount: 12400, pct: 100, color: '#2563eb' }, { name: 'Laptops', amount: 7800, pct: 63, color: '#7c3aed' }, { name: 'TVs & Displays', amount: 5200, pct: 42, color: '#0891b2' }, { name: 'Audio', amount: 3800, pct: 31, color: '#10b981' }],
-      mobile:      [{ name: 'Smartphones', amount: 7200, pct: 100, color: '#2563eb' }, { name: 'Feature Phones', amount: 3400, pct: 47, color: '#93c5fd' }, { name: 'Accessories', amount: 1800, pct: 25, color: '#dbeafe' }],
-      laptops:     [{ name: 'Gaming Laptops', amount: 4200, pct: 100, color: '#7c3aed' }, { name: 'Ultrabooks', amount: 2800, pct: 67, color: '#a78bfa' }, { name: 'Desktops', amount: 800, pct: 19, color: '#ede9fe' }],
-      tv:          [{ name: 'Smart TVs', amount: 3200, pct: 100, color: '#0891b2' }, { name: '4K Displays', amount: 1400, pct: 44, color: '#67e8f9' }, { name: 'Monitors', amount: 600, pct: 19, color: '#cffafe' }],
-      audio:       [{ name: 'Headphones', amount: 1800, pct: 100, color: '#10b981' }, { name: 'Speakers', amount: 1200, pct: 67, color: '#6ee7b7' }, { name: 'Earbuds', amount: 800, pct: 44, color: '#d1fae5' }],
-      cameras:     [{ name: 'DSLR', amount: 2400, pct: 100, color: '#f59e0b' }, { name: 'Mirrorless', amount: 1800, pct: 75, color: '#fcd34d' }, { name: 'Action Cams', amount: 600, pct: 25, color: '#fef3c7' }],
-      gaming:      [{ name: 'Consoles', amount: 3600, pct: 100, color: '#ef4444' }, { name: 'PC Gaming', amount: 2200, pct: 61, color: '#fca5a5' }, { name: 'Accessories', amount: 800, pct: 22, color: '#fee2e2' }],
-      accessories: [{ name: 'Cables', amount: 900, pct: 100, color: '#8b5cf6' }, { name: 'Cases', amount: 1200, pct: 100, color: '#c4b5fd' }, { name: 'Chargers', amount: 700, pct: 78, color: '#ede9fe' }],
-    },
-    orders: [
-      { id: '#ORD-0018', customer: 'Zara Ahmed',   product: 'iPhone 15 Pro',      amount: '$899.00',  status: 'Completed', date: 'Today' },
-      { id: '#ORD-0017', customer: 'James Wilson',  product: 'Samsung 65" QLED',   amount: '$1,210.50',status: 'Pending',   date: 'Today' },
-      { id: '#ORD-0016', customer: 'Sara Khan',     product: 'Sony WH-1000XM5',    amount: '$299.00',  status: 'Completed', date: 'Yesterday' },
-      { id: '#ORD-0015', customer: 'David Lee',     product: 'MacBook Pro M3',     amount: '$1,999.00',status: 'Cancelled', date: 'Yesterday' },
-      { id: '#ORD-0014', customer: 'Fatima Ali',    product: 'Canon EOS R50',      amount: '$649.00',  status: 'Completed', date: '3 days ago' },
-    ],
-  },
-  'Last 30 Days': {
-    sales: [
-      { label: 'Jan', sales: 32000 }, { label: 'Feb', sales: 38000 },
-      { label: 'Mar', sales: 46000 }, { label: 'Apr', sales: 42000 },
-      { label: 'May', sales: 55000 }, { label: 'Jun', sales: 78000 },
-      { label: 'Jul', sales: 86000 },
-    ],
-    kpis: { totalSales: 124500, profit: 86400, growth: 82, topCategory: 'Mobile Phones', salesChange: '+12%', profitChange: '+5%', growthChange: '+1.4%', topItems: 245, salesSub: '+15.4k this month', profitSub: '+4.2k this month' },
-    revenue: [{ name: 'Mobile Phones', value: 40 }, { name: 'Laptops', value: 30 }, { name: 'Other', value: 30 }],
-    revenueTotal: '$86.4k',
-    categories: {
-      all:         [{ name: 'Mobile Phones', amount: 45200, pct: 100, color: '#2563eb' }, { name: 'Laptops & Computers', amount: 28100, pct: 62, color: '#7c3aed' }, { name: 'TVs & Displays', amount: 19500, pct: 43, color: '#0891b2' }, { name: 'Gaming', amount: 14200, pct: 31, color: '#ef4444' }],
-      mobile:      [{ name: 'Smartphones', amount: 28000, pct: 100, color: '#2563eb' }, { name: 'Feature Phones', amount: 11200, pct: 40, color: '#93c5fd' }, { name: 'Accessories', amount: 6000, pct: 21, color: '#dbeafe' }],
-      laptops:     [{ name: 'Gaming Laptops', amount: 14000, pct: 100, color: '#7c3aed' }, { name: 'Ultrabooks', amount: 9800, pct: 70, color: '#a78bfa' }, { name: 'Desktops', amount: 4300, pct: 31, color: '#ede9fe' }],
-      tv:          [{ name: 'Smart TVs', amount: 11400, pct: 100, color: '#0891b2' }, { name: '4K Displays', amount: 5600, pct: 49, color: '#67e8f9' }, { name: 'Monitors', amount: 2500, pct: 22, color: '#cffafe' }],
-      audio:       [{ name: 'Headphones', amount: 6800, pct: 100, color: '#10b981' }, { name: 'Speakers', amount: 4200, pct: 62, color: '#6ee7b7' }, { name: 'Earbuds', amount: 2800, pct: 41, color: '#d1fae5' }],
-      cameras:     [{ name: 'DSLR', amount: 8400, pct: 100, color: '#f59e0b' }, { name: 'Mirrorless', amount: 6200, pct: 74, color: '#fcd34d' }, { name: 'Action Cams', amount: 2100, pct: 25, color: '#fef3c7' }],
-      gaming:      [{ name: 'Consoles', amount: 8200, pct: 100, color: '#ef4444' }, { name: 'PC Gaming', amount: 4400, pct: 54, color: '#fca5a5' }, { name: 'Accessories', amount: 1600, pct: 20, color: '#fee2e2' }],
-      accessories: [{ name: 'Cables', amount: 2800, pct: 100, color: '#8b5cf6' }, { name: 'Cases', amount: 3600, pct: 100, color: '#c4b5fd' }, { name: 'Chargers', amount: 2200, pct: 61, color: '#ede9fe' }],
-    },
-    orders: [
-      { id: '#ORD-0012', customer: 'Alice Freeman', product: 'Samsung Galaxy S24',  amount: '$799.00',  status: 'Completed', date: 'Oct 24' },
-      { id: '#ORD-0011', customer: 'Robert Smith',  product: 'Dell XPS 15',         amount: '$1,340.50',status: 'Pending',   date: 'Oct 23' },
-      { id: '#ORD-0010', customer: 'Maria Garcia',  product: 'JBL Flip 6',          amount: '$129.00',  status: 'Completed', date: 'Oct 22' },
-      { id: '#ORD-0009', customer: 'John Doe',      product: 'PS5 Console',         amount: '$499.00',  status: 'Completed', date: 'Oct 21' },
-      { id: '#ORD-0008', customer: 'Emma Watson',   product: 'GoPro Hero 12',       amount: '$349.00',  status: 'Cancelled', date: 'Oct 20' },
-    ],
-  },
-  'Last 90 Days': {
-    sales: [
-      { label: 'Aug', sales: 62000 }, { label: 'Sep', sales: 74000 },
-      { label: 'Oct', sales: 81000 }, { label: 'Nov', sales: 95000 },
-      { label: 'Dec', sales: 110000 }, { label: 'Jan', sales: 98000 },
-      { label: 'Feb', sales: 124500 },
-    ],
-    kpis: { totalSales: 645000, profit: 312000, growth: 116, topCategory: 'Mobile Phones', salesChange: '+18%', profitChange: '+9%', growthChange: '+2.1%', topItems: 892, salesSub: '+98k this quarter', profitSub: '+28k this quarter' },
-    revenue: [{ name: 'Mobile Phones', value: 42 }, { name: 'Laptops', value: 32 }, { name: 'Other', value: 26 }],
-    revenueTotal: '$312k',
-    categories: {
-      all:         [{ name: 'Mobile Phones', amount: 198000, pct: 100, color: '#2563eb' }, { name: 'Laptops & Computers', amount: 142000, pct: 72, color: '#7c3aed' }, { name: 'TVs & Displays', amount: 98000, pct: 49, color: '#0891b2' }, { name: 'Gaming', amount: 76000, pct: 38, color: '#ef4444' }],
-      mobile:      [{ name: 'Smartphones', amount: 124000, pct: 100, color: '#2563eb' }, { name: 'Feature Phones', amount: 48000, pct: 39, color: '#93c5fd' }, { name: 'Accessories', amount: 26000, pct: 21, color: '#dbeafe' }],
-      laptops:     [{ name: 'Gaming Laptops', amount: 68000, pct: 100, color: '#7c3aed' }, { name: 'Ultrabooks', amount: 48000, pct: 71, color: '#a78bfa' }, { name: 'Desktops', amount: 26000, pct: 38, color: '#ede9fe' }],
-      tv:          [{ name: 'Smart TVs', amount: 56000, pct: 100, color: '#0891b2' }, { name: '4K Displays', amount: 28000, pct: 50, color: '#67e8f9' }, { name: 'Monitors', amount: 14000, pct: 25, color: '#cffafe' }],
-      audio:       [{ name: 'Headphones', amount: 32000, pct: 100, color: '#10b981' }, { name: 'Speakers', amount: 22000, pct: 69, color: '#6ee7b7' }, { name: 'Earbuds', amount: 14000, pct: 44, color: '#d1fae5' }],
-      cameras:     [{ name: 'DSLR', amount: 38000, pct: 100, color: '#f59e0b' }, { name: 'Mirrorless', amount: 28000, pct: 74, color: '#fcd34d' }, { name: 'Action Cams', amount: 12000, pct: 32, color: '#fef3c7' }],
-      gaming:      [{ name: 'Consoles', amount: 42000, pct: 100, color: '#ef4444' }, { name: 'PC Gaming', amount: 24000, pct: 57, color: '#fca5a5' }, { name: 'Accessories', amount: 10000, pct: 24, color: '#fee2e2' }],
-      accessories: [{ name: 'Cables', amount: 14000, pct: 100, color: '#8b5cf6' }, { name: 'Cases', amount: 18000, pct: 100, color: '#c4b5fd' }, { name: 'Chargers', amount: 10000, pct: 56, color: '#ede9fe' }],
-    },
-    orders: [
-      { id: '#ORD-0022', customer: 'Bilal Hassan',  product: 'iPhone 15 Plus',     amount: '$899.00',  status: 'Completed', date: 'Nov 10' },
-      { id: '#ORD-0021', customer: 'Sophie Turner', product: 'LG OLED 55"',        amount: '$1,200.00',status: 'Pending',   date: 'Nov 9'  },
-      { id: '#ORD-0020', customer: 'Ahmed Raza',    product: 'AirPods Pro 2',      amount: '$249.00',  status: 'Completed', date: 'Nov 8'  },
-      { id: '#ORD-0019', customer: 'Lisa Chen',     product: 'RTX 4090 GPU',       amount: '$1,599.00',status: 'Completed', date: 'Nov 7'  },
-      { id: '#ORD-0013', customer: 'Tom Brown',     product: 'Fujifilm X-T5',      amount: '$1,699.00',status: 'Cancelled', date: 'Nov 5'  },
-    ],
-  },
-  'This Year': {
-    sales: [
-      { label: 'Jan', sales: 82000 }, { label: 'Feb', sales: 94000 },
-      { label: 'Mar', sales: 110000 }, { label: 'Apr', sales: 98000 },
-      { label: 'May', sales: 125000 }, { label: 'Jun', sales: 148000 },
-      { label: 'Jul', sales: 162000 },
-    ],
-    kpis: { totalSales: 819000, profit: 412000, growth: 148, topCategory: 'Mobile Phones', salesChange: '+24%', profitChange: '+14%', growthChange: '+3.2%', topItems: 1840, salesSub: '+158k vs last year', profitSub: '+51k vs last year' },
-    revenue: [{ name: 'Mobile Phones', value: 44 }, { name: 'Laptops', value: 34 }, { name: 'Other', value: 22 }],
-    revenueTotal: '$412k',
-    categories: {
-      all:         [{ name: 'Mobile Phones', amount: 312000, pct: 100, color: '#2563eb' }, { name: 'Laptops & Computers', amount: 228000, pct: 73, color: '#7c3aed' }, { name: 'TVs & Displays', amount: 164000, pct: 53, color: '#0891b2' }, { name: 'Gaming', amount: 115000, pct: 37, color: '#ef4444' }],
-      mobile:      [{ name: 'Smartphones', amount: 196000, pct: 100, color: '#2563eb' }, { name: 'Feature Phones', amount: 76000, pct: 39, color: '#93c5fd' }, { name: 'Accessories', amount: 40000, pct: 20, color: '#dbeafe' }],
-      laptops:     [{ name: 'Gaming Laptops', amount: 112000, pct: 100, color: '#7c3aed' }, { name: 'Ultrabooks', amount: 78000, pct: 70, color: '#a78bfa' }, { name: 'Desktops', amount: 38000, pct: 34, color: '#ede9fe' }],
-      tv:          [{ name: 'Smart TVs', amount: 92000, pct: 100, color: '#0891b2' }, { name: '4K Displays', amount: 48000, pct: 52, color: '#67e8f9' }, { name: 'Monitors', amount: 24000, pct: 26, color: '#cffafe' }],
-      audio:       [{ name: 'Headphones', amount: 52000, pct: 100, color: '#10b981' }, { name: 'Speakers', amount: 36000, pct: 69, color: '#6ee7b7' }, { name: 'Earbuds', amount: 22000, pct: 42, color: '#d1fae5' }],
-      cameras:     [{ name: 'DSLR', amount: 62000, pct: 100, color: '#f59e0b' }, { name: 'Mirrorless', amount: 46000, pct: 74, color: '#fcd34d' }, { name: 'Action Cams', amount: 18000, pct: 29, color: '#fef3c7' }],
-      gaming:      [{ name: 'Consoles', amount: 64000, pct: 100, color: '#ef4444' }, { name: 'PC Gaming', amount: 36000, pct: 56, color: '#fca5a5' }, { name: 'Accessories', amount: 15000, pct: 23, color: '#fee2e2' }],
-      accessories: [{ name: 'Cables', amount: 22000, pct: 100, color: '#8b5cf6' }, { name: 'Cases', amount: 28000, pct: 100, color: '#c4b5fd' }, { name: 'Chargers', amount: 16000, pct: 57, color: '#ede9fe' }],
-    },
-    orders: [
-      { id: '#ORD-0030', customer: 'Usman Malik',   product: 'Samsung Galaxy Z Fold 5', amount: '$1,799.00', status: 'Completed', date: 'Dec 1'  },
-      { id: '#ORD-0029', customer: 'Priya Sharma',  product: 'ASUS ROG Laptop',         amount: '$2,100.00', status: 'Completed', date: 'Nov 28' },
-      { id: '#ORD-0028', customer: 'Carlos Rivera', product: 'Bose QC45',               amount: '$279.00',   status: 'Pending',   date: 'Nov 25' },
-      { id: '#ORD-0027', customer: 'Aisha Malik',   product: 'Sony A7 IV Camera',       amount: '$2,498.00', status: 'Completed', date: 'Nov 20' },
-      { id: '#ORD-0026', customer: 'Kevin Park',    product: 'Nintendo Switch OLED',    amount: '$349.00',   status: 'Cancelled', date: 'Nov 18' },
-    ],
-  },
+// ─── PERIOD DATA ──────────────────────────────────────────────────────
+const CHART_DATA = {
+  'Last 7 Days': [
+    { month: 'Mon', sales: 8200  }, { month: 'Tue', sales: 9400  },
+    { month: 'Wed', sales: 7800  }, { month: 'Thu', sales: 11200 },
+    { month: 'Fri', sales: 13500 }, { month: 'Sat', sales: 15800 },
+    { month: 'Sun', sales: 12100 },
+  ],
+  'Last 30 Days': [
+    { month: 'Jan', sales: 32000 }, { month: 'Feb', sales: 38000 },
+    { month: 'Mar', sales: 46000 }, { month: 'Apr', sales: 42000 },
+    { month: 'May', sales: 55000 }, { month: 'Jun', sales: 78000 },
+    { month: 'Jul', sales: 86000 },
+  ],
+  'Last 90 Days': [
+    { month: 'Aug', sales: 52000 }, { month: 'Sep', sales: 61000 },
+    { month: 'Oct', sales: 58000 }, { month: 'Nov', sales: 74000 },
+    { month: 'Dec', sales: 91000 }, { month: 'Jan', sales: 88000 },
+    { month: 'Feb', sales: 105000 },
+  ],
+  'This Year': [
+    { month: 'Jan', sales: 32000  }, { month: 'Feb', sales: 38000  },
+    { month: 'Mar', sales: 46000  }, { month: 'Apr', sales: 55000  },
+    { month: 'May', sales: 62000  }, { month: 'Jun', sales: 78000  },
+    { month: 'Jul', sales: 86000  }, { month: 'Aug', sales: 94000  },
+    { month: 'Sep', sales: 102000 }, { month: 'Oct', sales: 115000 },
+    { month: 'Nov', sales: 128000 }, { month: 'Dec', sales: 145000 },
+  ],
 };
 
-const PIE_COLORS = ['#2563eb', '#7c3aed', '#9ca3af'];
+const KPI_DATA = {
+  'Last 7 Days': [
+    { label: 'Total Sales',   raw: 78200,   display: '$78,200',  change: '+8%',  sub: '+5.8k this week',      up: true  },
+    { label: 'Profit',        raw: 52100,   display: '$52,100',  change: '-2%',  sub: '-1.1k vs last week',   up: false },
+    { label: 'Growth %',      raw: 74,      display: '7.4%',     change: '+1.2%',sub: 'Consistent uptrend',   up: true, isGrowth: true },
+    { label: 'Top Category',  raw: 0,       display: 'Smartphones', change: '', sub: '43% of electronics sales', tag: true, tagItems: '312 units' },
+  ],
+  'Last 30 Days': [
+    { label: 'Total Sales',   raw: 124500,  display: '$124,500', change: '+12%', sub: '+15.4k this month',    up: true  },
+    { label: 'Profit',        raw: 86400,   display: '$86,400',  change: '+5%',  sub: '+4.2k this month',     up: true  },
+    { label: 'Growth %',      raw: 82,      display: '8.2%',     change: '+1.4%',sub: 'Consistent uptrend',   up: true, isGrowth: true },
+    { label: 'Top Category',  raw: 0,       display: 'Smartphones', change: '', sub: '43% of electronics sales', tag: true, tagItems: '1,248 units' },
+  ],
+  'Last 90 Days': [
+    { label: 'Total Sales',   raw: 342800,  display: '$342,800', change: '+21%', sub: '+59k vs prev quarter', up: true  },
+    { label: 'Profit',        raw: 241600,  display: '$241,600', change: '+17%', sub: '+35k this quarter',    up: true  },
+    { label: 'Growth %',      raw: 96,      display: '9.6%',     change: '+2.1%',sub: 'Strong uptrend',       up: true, isGrowth: true },
+    { label: 'Top Category',  raw: 0,       display: 'Laptops',  change: '', sub: '39% of electronics sales', tag: true, tagItems: '3,820 units' },
+  ],
+  'This Year': [
+    { label: 'Total Sales',   raw: 1020000, display: '$1.02M',   change: '+34%', sub: 'All-time high!',       up: true  },
+    { label: 'Profit',        raw: 724000,  display: '$724,000', change: '+28%', sub: '+160k vs last year',   up: true  },
+    { label: 'Growth %',      raw: 112,     display: '11.2%',    change: '+3.8%',sub: 'Record year!',         up: true, isGrowth: true },
+    { label: 'Top Category',  raw: 0,       display: 'Smartphones', change: '', sub: '41% of electronics sales', tag: true, tagItems: '15.8k units' },
+  ],
+};
 
-// ─── ANIMATED COUNTER ────────────────────────────────────────────────
-function useCounter(target, duration = 700) {
+// Revenue Source — how customers find & buy (universal, not domain-specific)
+const REVENUE_BY_PERIOD = {
+  'Last 7 Days':  [{ name: 'Direct Sales', value: 55 }, { name: 'Referral', value: 28 }, { name: 'Social', value: 17 }],
+  'Last 30 Days': [{ name: 'Direct Sales', value: 60 }, { name: 'Referral', value: 25 }, { name: 'Social', value: 15 }],
+  'Last 90 Days': [{ name: 'Direct Sales', value: 58 }, { name: 'Referral', value: 22 }, { name: 'Social', value: 20 }],
+  'This Year':    [{ name: 'Direct Sales', value: 62 }, { name: 'Referral', value: 20 }, { name: 'Social', value: 18 }],
+};
+const PIE_COLORS = ['#2563eb', '#10b981', '#9ca3af'];
+
+// ─── ELECTRONICS DOMAIN — 4 Sub-Categories ───────────────────────────
+const SUBCATEGORIES = [
+  { key: 'all',             label: 'All Categories',  color: '#2563eb' },
+  { key: 'smartphones',     label: 'Smartphones',     color: '#2563eb' },
+  { key: 'laptops',         label: 'Laptops',         color: '#7c3aed' },
+  { key: 'home_appliances', label: 'Home Appliances', color: '#0891b2' },
+  { key: 'accessories',     label: 'Accessories',     color: '#10b981' },
+];
+
+// Sales by Category — Electronics domain only
+// "All" shows all 4 sub-categories side by side
+// Each sub-category shows its own product breakdown
+const CATEGORY_BY_SUBCAT = {
+  all: [
+    { name: 'Smartphones',     amount: 45200, pct: 100, color: '#2563eb' },
+    { name: 'Laptops',         amount: 38600, pct: 85,  color: '#7c3aed' },
+    { name: 'Home Appliances', amount: 28400, pct: 63,  color: '#0891b2' },
+    { name: 'Accessories',     amount: 19500, pct: 43,  color: '#10b981' },
+  ],
+  smartphones: [
+    { name: 'Android Phones',  amount: 26800, pct: 100, color: '#2563eb' },
+    { name: 'iPhones',         amount: 22400, pct: 84,  color: '#3b82f6' },
+    { name: 'Refurbished',     amount: 8200,  pct: 31,  color: '#93c5fd' },
+  ],
+  laptops: [
+    { name: 'Gaming Laptops',  amount: 22100, pct: 100, color: '#7c3aed' }, // Electronics sub-category
+    { name: 'Ultrabooks',      amount: 18600, pct: 84,  color: '#8b5cf6' },
+    { name: 'Chromebooks',     amount: 9400,  pct: 43,  color: '#c4b5fd' },
+  ],
+  home_appliances: [
+    { name: 'Air Conditioners',amount: 16200, pct: 100, color: '#0891b2' },
+    { name: 'Refrigerators',   amount: 13800, pct: 85,  color: '#06b6d4' },
+    { name: 'Washing Machines',amount: 9600,  pct: 59,  color: '#a5f3fc' },
+  ],
+  accessories: [
+    { name: 'Chargers & Cables',amount: 8400, pct: 100, color: '#10b981' },
+    { name: 'Phone Cases',      amount: 6200, pct: 74,  color: '#34d399' },
+    { name: 'Earbuds',          amount: 5100, pct: 61,  color: '#6ee7b7' },
+  ],
+};
+
+// Orders — Electronics products only
+const ALL_ORDERS = [
+  { id: '#ORD-0012', customer: 'Alice Freeman', amount: '$1,299.00', status: 'Completed' },
+  { id: '#ORD-0011', customer: 'Robert Smith',  amount: '$849.50',   status: 'Pending'   },
+  { id: '#ORD-0010', customer: 'Maria Garcia',  amount: '$249.00',   status: 'Completed' },
+  { id: '#ORD-0009', customer: 'James Wilson',  amount: '$120.00',   status: 'Cancelled' },
+  { id: '#ORD-0008', customer: 'Priya Kapoor',  amount: '$499.00',   status: 'Pending'   },
+];
+const STATUS_FILTERS = ['All', 'Completed', 'Pending', 'Cancelled'];
+
+// ─── COUNT UP HOOK ────────────────────────────────────────────────────
+function useCountUp(target, duration = 900) {
   const [count, setCount] = useState(0);
-  const prevRef = useRef(0);
+  const frameRef = useRef(null);
   useEffect(() => {
-    const start = prevRef.current;
-    const diff = target - start;
-    const startTime = performance.now();
-    const step = (now) => {
-      const progress = Math.min((now - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setCount(Math.round(start + diff * eased));
-      if (progress < 1) requestAnimationFrame(step);
-      else prevRef.current = target;
+    cancelAnimationFrame(frameRef.current);
+    const start = performance.now();
+    const tick = (now) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.floor(target * ease));
+      if (progress < 1) frameRef.current = requestAnimationFrame(tick);
+      else setCount(target);
     };
-    requestAnimationFrame(step);
-  }, [target]);
+    frameRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameRef.current);
+  }, [target, duration]);
   return count;
 }
 
-function KpiCard({ label, rawValue, displayValue, change, sub, up, tag, extra }) {
-  const animated = useCounter(rawValue || 0);
+// ─── KPI CARD ─────────────────────────────────────────────────────────
+function KpiCard({ kpi }) {
+  const animated = useCountUp(kpi.raw);
+  const fmt = (val) => {
+    if (kpi.isGrowth) return `${(val / 10).toFixed(1)}%`;
+    if (kpi.display.includes('$')) {
+      if (val >= 1000000) return `$${(val / 1000000).toFixed(2)}M`;
+      return `$${val.toLocaleString()}`;
+    }
+    return val.toLocaleString();
+  };
   return (
-    <Card className="kpi-card-animated">
-      <div className="kpi-top">
-        <span className="kpi-label">{label}</span>
-        {tag ? (
-          <span className="kpi-tag">{extra}</span>
-        ) : (
-          <span className={`kpi-change ${up ? 'up' : 'down'}`}>
-            {up ? <TrendingUp size={12} /> : <TrendingDown size={12} />} {change}
-          </span>
-        )}
+    <Card>
+      <div className="kpi-card-animated">
+        <div className="kpi-top">
+          <span className="kpi-label">{kpi.label}</span>
+          {kpi.tag
+            ? <span className="kpi-tag">{kpi.tagItems}</span>
+            : <span className={`kpi-change ${kpi.up ? 'up' : 'down'}`}>
+                {kpi.up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                {' '}{kpi.change}
+              </span>
+          }
+        </div>
+        <div className="kpi-value">{kpi.tag ? kpi.display : fmt(animated)}</div>
+        <div className="kpi-sub">{kpi.sub}</div>
       </div>
-      <div className="kpi-value">
-        {tag ? displayValue
-          : label === 'Growth %' ? `${(animated / 10).toFixed(1)}%`
-          : `$${animated.toLocaleString()}`}
-      </div>
-      <div className="kpi-sub">{sub}</div>
     </Card>
   );
 }
 
-function CustomTooltip({ active, payload, label }) {
-  if (active && payload && payload.length) {
-    return (
-      <div className="custom-tooltip">
-        <p className="tooltip-label">{label}</p>
-        <p className="tooltip-value">${payload[0].value.toLocaleString()}</p>
-      </div>
-    );
-  }
-  return null;
+// ─── CUSTOM CHART TOOLTIP ─────────────────────────────────────────────
+function SalesTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="custom-tooltip">
+      <div className="tooltip-label">{label}</div>
+      <div className="tooltip-value">${payload[0].value.toLocaleString()}</div>
+    </div>
+  );
 }
 
-function exportCSV(orders, period, activeCat) {
+// ─── CSV EXPORT UTIL ──────────────────────────────────────────────────
+function doExportCSV(period, orderFilter, activeCat) {
+  const kpis     = KPI_DATA[period];
+  const charts   = CHART_DATA[period];
+  const orders   = orderFilter === 'All' ? ALL_ORDERS : ALL_ORDERS.filter(o => o.status === orderFilter);
   const catLabel = SUBCATEGORIES.find(c => c.key === activeCat)?.label || 'All';
-  const headers = ['Order ID', 'Customer', 'Product', 'Amount', 'Status', 'Date'];
-  const rows = orders.map(o => [o.id, o.customer, o.product, o.amount, o.status, o.date]);
-  const csv = [['Period', period], ['Category', catLabel], [], headers, ...rows].map(r => r.join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+
+  let csv = `Smart Analytics Export\nPeriod,${period}\nCategory Filter,${catLabel}\n\n`;
+  csv += `KPI Summary\nMetric,Value,Change\n`;
+  kpis.forEach(k => { if (!k.tag) csv += `${k.label},${k.display},${k.change}\n`; });
+  csv += `\nSales Chart\nPeriod,Sales\n`;
+  charts.forEach(c => { csv += `${c.month},$${c.sales}\n`; });
+  csv += `\nOrders (${orderFilter})\nOrder ID,Customer,Amount,Status\n`;
+  orders.forEach(o => { csv += `${o.id},${o.customer},${o.amount},${o.status}\n`; });
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
   a.href = url;
-  a.download = `dashboard-${period.replace(/ /g, '-')}-${activeCat}.csv`;
+  a.download = `smart-analytics-${period.replace(/\s+/g, '-').toLowerCase()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
 
+// ─── MAIN DASHBOARD ───────────────────────────────────────────────────
 export default function Dashboard() {
-  const { user } = useAuth();
-  const [period, setPeriod] = useState('Last 30 Days');
-  const [activeCat, setActiveCat] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [refreshing, setRefreshing] = useState(false);
-  const [exportDone, setExportDone] = useState(false);
-  const [showCatFilter, setShowCatFilter] = useState(false);
-  const catRef = useRef();
+  const [period, setPeriod]           = useState('Last 30 Days');
+  const [showBanner, setShowBanner]   = useState(true);
+  const [orderFilter, setOrderFilter] = useState('All');
+  const [refreshing, setRefreshing]   = useState(false);
+  const [exported, setExported]       = useState(false);
 
-  const data = DATA_BY_PERIOD[period];
-  const { kpis, sales, revenue, revenueTotal, orders } = data;
-  const categories = data.categories[activeCat];
-  const activeCatObj = SUBCATEGORIES.find(c => c.key === activeCat);
+  // 3-dots menus
+  const [showSalesMenu,    setShowSalesMenu]    = useState(false);
+  const [showRevenueMenu,  setShowRevenueMenu]  = useState(false);
+  const [showCatFilter,    setShowCatFilter]    = useState(false);
+  const [activeCat,        setActiveCat]        = useState('all');
+  const [dotAction,        setDotAction]        = useState('');
 
-  const filteredOrders = statusFilter === 'All' ? orders : orders.filter(o => o.status === statusFilter);
+  const salesMenuRef   = useRef();
+  const revenueMenuRef = useRef();
+  const catFilterRef   = useRef();
 
-  // Close dropdown on outside click
+  // Close dropdowns on outside click
   useEffect(() => {
-    const handler = (e) => { if (catRef.current && !catRef.current.contains(e.target)) setShowCatFilter(false); };
+    const handler = (e) => {
+      if (salesMenuRef.current   && !salesMenuRef.current.contains(e.target))   setShowSalesMenu(false);
+      if (revenueMenuRef.current && !revenueMenuRef.current.contains(e.target)) setShowRevenueMenu(false);
+      if (catFilterRef.current   && !catFilterRef.current.contains(e.target))   setShowCatFilter(false);
+    };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleRefresh = () => { setRefreshing(true); setTimeout(() => setRefreshing(false), 1000); };
-  const handleExport = () => { exportCSV(orders, period, activeCat); setExportDone(true); setTimeout(() => setExportDone(false), 2000); };
+  const handlePeriodChange = (e) => { setPeriod(e.target.value); setOrderFilter('All'); };
+
+  const handleRefresh = useCallback(() => {
+    if (refreshing) return;
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 1200);
+  }, [refreshing]);
+
+  const handleExport = () => {
+    if (exported) return;
+    doExportCSV(period, orderFilter, activeCat);
+    setExported(true);
+    setTimeout(() => setExported(false), 2500);
+  };
+
+  // 3-dots actions
+  const handleSalesAction = (action) => {
+    setShowSalesMenu(false);
+    if (action === 'csv') {
+      doExportCSV(period, orderFilter, activeCat);
+      setDotAction('sales-csv');
+      setTimeout(() => setDotAction(''), 2000);
+    } else if (action === 'fullscreen') {
+      document.querySelector('.dash-chart-main')?.requestFullscreen?.();
+    } else if (action === 'refresh') {
+      handleRefresh();
+    }
+  };
+
+  const handleRevenueAction = (action) => {
+    setShowRevenueMenu(false);
+    if (action === 'csv') {
+      const src = REVENUE_BY_PERIOD[period];
+      let csv = `Revenue Source — ${period}\nSource,Percentage\n`;
+      src.forEach(s => { csv += `${s.name},${s.value}%\n`; });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a'); a.href = url;
+      a.download = `revenue-source-${period.replace(/\s+/g, '-').toLowerCase()}.csv`;
+      a.click(); URL.revokeObjectURL(url);
+      setDotAction('rev-csv');
+      setTimeout(() => setDotAction(''), 2000);
+    } else if (action === 'fullscreen') {
+      document.querySelector('.dash-chart-side')?.requestFullscreen?.();
+    }
+  };
+
+  const filteredOrders  = orderFilter === 'All' ? ALL_ORDERS : ALL_ORDERS.filter(o => o.status === orderFilter);
+  const salesData       = CHART_DATA[period];
+  const kpis            = KPI_DATA[period];
+  const revenueSource   = REVENUE_BY_PERIOD[period];
+  const categoryData    = CATEGORY_BY_SUBCAT[activeCat];
+  const activeCatObj    = SUBCATEGORIES.find(c => c.key === activeCat);
 
   return (
     <PageWrapper showSearch={true}>
-      {/* Header */}
+
+      {/* ── BANNER ── */}
+      {showBanner && (
+        <div className="dash-sample-banner">
+          <div className="dash-sample-banner-left">
+            <span className="dash-sample-dot" />
+            <Info size={14} />
+            <span>You're viewing sample data. Connect your data source to see real analytics.</span>
+          </div>
+          <button className="dash-sample-close" onClick={() => setShowBanner(false)}>
+            <X size={15} />
+          </button>
+        </div>
+      )}
+
+      {/* ── HEADER ── */}
       <div className="dash-header">
         <div>
           <h1 className="dash-title">Dashboard Overview</h1>
-          <p className="dash-subtitle">
-            Welcome back, <strong>{user?.name?.split(' ')[0] || 'Admin'}</strong> — Electronics business analytics.
-          </p>
+          <p className="dash-subtitle">Electronics domain — real-time performance across all categories.</p>
         </div>
         <div className="dash-actions">
-          <button className={`dash-refresh-btn ${refreshing ? 'spinning' : ''}`} onClick={handleRefresh} title="Refresh">
+          <button
+            className={`dash-refresh-btn ${refreshing ? 'spinning' : ''}`}
+            onClick={handleRefresh}
+            title="Refresh data"
+          >
             <RefreshCw size={15} />
           </button>
-          <div className="dash-period-wrap">
-            <Calendar size={14} className="dash-period-icon" />
-            <select className="dash-period" value={period} onChange={e => { setPeriod(e.target.value); setStatusFilter('All'); }}>
-              <option>Last 7 Days</option>
-              <option>Last 30 Days</option>
-              <option>Last 90 Days</option>
-              <option>This Year</option>
-            </select>
-          </div>
-          <Button icon={<Download size={15} />} onClick={handleExport}>
-            {exportDone ? '✓ Exported!' : 'Export CSV'}
+          <select className="dash-period" value={period} onChange={handlePeriodChange}>
+            <option>Last 7 Days</option>
+            <option>Last 30 Days</option>
+            <option>Last 90 Days</option>
+            <option>This Year</option>
+          </select>
+          <Button icon={exported ? <Check size={15}/> : <Download size={15}/>} onClick={handleExport}>
+            {exported ? 'Exported!' : 'Export'}
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards */}
+      {/* ── KPI CARDS ── */}
       <div className="dash-kpis">
-        <KpiCard label="Total Sales" rawValue={kpis.totalSales} change={kpis.salesChange} sub={kpis.salesSub} up={true} />
-        <KpiCard label="Profit" rawValue={kpis.profit} change={kpis.profitChange} sub={kpis.profitSub} up={true} />
-        <KpiCard label="Growth %" rawValue={kpis.growth} change={kpis.growthChange} sub="Consistent uptrend" up={true} />
-        <KpiCard label="Top Category" displayValue={kpis.topCategory} sub="Highest selling category" tag={true} extra={`${kpis.topItems} Items`} />
+        {kpis.map((kpi, i) => <KpiCard key={`${period}-${i}`} kpi={kpi} />)}
       </div>
 
-      {/* Charts Row */}
+      {/* ── CHARTS ROW ── */}
       <div className="dash-charts-row">
+
+        {/* Sales Performance */}
         <Card padding={false} className="dash-chart-main">
           <div className="chart-header">
-            <span className="chart-title">Sales Performance</span>
-            <div className="chart-header-right">
+            <div>
+              <span className="chart-title">Sales Performance</span>
               <span className="chart-period-badge">{period}</span>
-              <button className="chart-more"><MoreHorizontal size={16} /></button>
+            </div>
+            <div className="dropdown-wrap" ref={salesMenuRef}>
+              <button
+                className={`chart-more ${showSalesMenu ? 'active' : ''}`}
+                onClick={() => setShowSalesMenu(v => !v)}
+              >
+                <MoreHorizontal size={16} />
+              </button>
+              {showSalesMenu && (
+                <div className="dropdown-menu dropdown-menu-right">
+                  <p className="dropdown-title">Chart Options</p>
+                  <button className="dropdown-item" onClick={() => handleSalesAction('csv')}>
+                    <Download size={13} />
+                    {dotAction === 'sales-csv' ? '✓ Downloaded!' : 'Download as CSV'}
+                  </button>
+                  <button className="dropdown-item" onClick={() => handleSalesAction('fullscreen')}>
+                    ⛶ View Fullscreen
+                  </button>
+                  <button className="dropdown-item" onClick={() => handleSalesAction('refresh')}>
+                    🔄 Refresh Data
+                  </button>
+                </div>
+              )}
             </div>
           </div>
           <ResponsiveContainer width="100%" height={240}>
-            <AreaChart data={sales} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+            <AreaChart data={salesData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#2563eb" stopOpacity={0.15} />
-                  <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
+                  <stop offset="5%"  stopColor="#2563eb" stopOpacity={0.15} />
+                  <stop offset="95%" stopColor="#2563eb" stopOpacity={0}    />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
               <YAxis hide />
-              <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="sales" stroke="#2563eb" strokeWidth={2.5}
+              <Tooltip content={<SalesTooltip />} />
+              <Area
+                type="monotone" dataKey="sales" stroke="#2563eb" strokeWidth={2.5}
                 fill="url(#colorSales)"
                 dot={{ fill: '#fff', stroke: '#2563eb', strokeWidth: 2, r: 4 }}
-                activeDot={{ r: 7, fill: '#2563eb', stroke: '#fff', strokeWidth: 2 }}
-                animationDuration={600} />
+                activeDot={{ r: 6 }}
+                isAnimationActive={true} animationDuration={600}
+              />
             </AreaChart>
           </ResponsiveContainer>
         </Card>
 
+        {/* Revenue Source */}
         <Card padding={false} className="dash-chart-side">
           <div className="chart-header">
             <span className="chart-title">Revenue Source</span>
-            <button className="chart-more"><MoreHorizontal size={16} /></button>
+            <div className="dropdown-wrap" ref={revenueMenuRef}>
+              <button
+                className={`chart-more ${showRevenueMenu ? 'active' : ''}`}
+                onClick={() => setShowRevenueMenu(v => !v)}
+              >
+                <MoreHorizontal size={16} />
+              </button>
+              {showRevenueMenu && (
+                <div className="dropdown-menu dropdown-menu-right">
+                  <p className="dropdown-title">Chart Options</p>
+                  <button className="dropdown-item" onClick={() => handleRevenueAction('csv')}>
+                    <Download size={13} />
+                    {dotAction === 'rev-csv' ? '✓ Downloaded!' : 'Download as CSV'}
+                  </button>
+                  <button className="dropdown-item" onClick={() => handleRevenueAction('fullscreen')}>
+                    ⛶ View Fullscreen
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
           <div className="revenue-chart-wrap">
             <PieChart width={180} height={180}>
-              <Pie data={revenue} cx={90} cy={90} innerRadius={55} outerRadius={80}
-                dataKey="value" paddingAngle={2} animationDuration={600}>
-                {revenue.map((_, i) => <Cell key={i} fill={PIE_COLORS[i]} />)}
+              <Pie
+                data={revenueSource} cx={90} cy={90}
+                innerRadius={55} outerRadius={80}
+                dataKey="value" paddingAngle={2}
+                isAnimationActive={true} animationDuration={600}
+              >
+                {revenueSource.map((_, i) => <Cell key={i} fill={PIE_COLORS[i]} />)}
               </Pie>
             </PieChart>
             <div className="revenue-center-label">
               <span className="revenue-center-sub">Total</span>
-              <span className="revenue-center-val">{revenueTotal}</span>
+              <span className="revenue-center-val">$86.4k</span>
             </div>
           </div>
           <div className="revenue-legend">
-            {revenue.map((s, i) => (
+            {revenueSource.map((s, i) => (
               <div key={i} className="revenue-legend-item">
                 <span className="legend-dot" style={{ background: PIE_COLORS[i] }} />
                 <span className="legend-name">{s.name}</span>
@@ -334,24 +457,37 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Bottom Row */}
+      {/* ── BOTTOM ROW ── */}
       <div className="dash-bottom-row">
-        {/* Sales by Category with Filter */}
+
+        {/* Sales by Category — with subcategory filter */}
         <Card className="dash-category">
-          <div className="dash-category-header">
-            <h3 className="dash-section-title">Sales by Category</h3>
-            <div className="dropdown-wrap" ref={catRef}>
-              <button className={`dash-filter-btn ${showCatFilter ? 'active' : ''}`} onClick={() => setShowCatFilter(v => !v)}>
-                <Filter size={14} />
-                {activeCat !== 'all' ? activeCatObj?.label : 'All Categories'}
+          <div className="section-header-row">
+            <h3 className="dash-section-title">
+              Sales by Category
+              {activeCat !== 'all' && (
+                <span className="active-cat-badge" style={{ background: activeCatObj?.color + '20', color: activeCatObj?.color }}>
+                  {activeCatObj?.label}
+                </span>
+              )}
+            </h3>
+            <div className="dropdown-wrap" ref={catFilterRef}>
+              <button
+                className={`chart-more ${showCatFilter ? 'active' : ''}`}
+                onClick={() => setShowCatFilter(v => !v)}
+                title="Filter by sub-category"
+              >
+                <Filter size={15} />
               </button>
               {showCatFilter && (
                 <div className="dropdown-menu dropdown-menu-right">
                   <p className="dropdown-title">Filter by Sub-Category</p>
                   {SUBCATEGORIES.map(cat => (
-                    <button key={cat.key}
+                    <button
+                      key={cat.key}
                       className={`dropdown-item ${activeCat === cat.key ? 'dropdown-item-active' : ''}`}
-                      onClick={() => { setActiveCat(cat.key); setShowCatFilter(false); }}>
+                      onClick={() => { setActiveCat(cat.key); setShowCatFilter(false); }}
+                    >
                       <span className="dropdown-dot" style={{ background: cat.color }} />
                       {cat.label}
                       {activeCat === cat.key && <span className="dropdown-check">✓</span>}
@@ -362,7 +498,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="category-list">
-            {categories.map((cat, i) => (
+            {categoryData.map((cat, i) => (
               <div key={i} className="category-item">
                 <div className="category-top">
                   <span className="category-name">{cat.name}</span>
@@ -376,40 +512,43 @@ export default function Dashboard() {
           </div>
         </Card>
 
-        {/* Recent Orders */}
+        {/* Recent Orders — with filter */}
         <Card className="dash-orders">
           <div className="orders-header">
             <h3 className="dash-section-title">Recent Orders</h3>
-            <div className="orders-filters">
-              {['All', 'Completed', 'Pending', 'Cancelled'].map(s => (
-                <button key={s} className={`orders-filter-btn ${statusFilter === s ? 'active' : ''}`} onClick={() => setStatusFilter(s)}>
-                  {s}
-                </button>
-              ))}
-            </div>
+            <button className="view-all-btn">View All</button>
+          </div>
+          <div className="orders-filters">
+            {STATUS_FILTERS.map(f => (
+              <button
+                key={f}
+                className={`orders-filter-btn ${orderFilter === f ? 'active' : ''}`}
+                onClick={() => setOrderFilter(f)}
+              >
+                {f}
+              </button>
+            ))}
           </div>
           <table className="orders-table">
             <thead>
-              <tr><th>Order ID</th><th>Customer</th><th>Product</th><th>Amount</th><th>Status</th></tr>
+              <tr><th>Order ID</th><th>Customer</th><th>Amount</th><th>Status</th></tr>
             </thead>
             <tbody>
               {filteredOrders.length === 0 ? (
-                <tr><td colSpan={5} className="orders-empty">No orders found</td></tr>
-              ) : (
-                filteredOrders.map((order, i) => (
-                  <tr key={i} className="order-row">
-                    <td className="order-id">{order.id}</td>
-                    <td>{order.customer}</td>
-                    <td className="order-product">{order.product}</td>
-                    <td>{order.amount}</td>
-                    <td><span className={`status-badge ${order.status.toLowerCase()}`}>{order.status}</span></td>
-                  </tr>
-                ))
-              )}
+                <tr><td colSpan={4} className="orders-empty">No {orderFilter.toLowerCase()} orders.</td></tr>
+              ) : filteredOrders.map((order, i) => (
+                <tr key={i}>
+                  <td className="order-id">{order.id}</td>
+                  <td>{order.customer}</td>
+                  <td>{order.amount}</td>
+                  <td><span className={`status-badge ${order.status.toLowerCase()}`}>{order.status}</span></td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </Card>
       </div>
+
     </PageWrapper>
   );
 }
